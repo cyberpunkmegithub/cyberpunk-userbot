@@ -1,0 +1,178 @@
+import os, time, asyncio, threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from telethon import TelegramClient, events
+from telethon.sessions import StringSession
+
+API_ID=int(os.environ["API_ID"]); API_HASH=os.environ["API_HASH"]; SESSION=os.environ["SESSION"]
+START=time.time(); AFK={"on":False,"reason":""}
+
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
+    def log_message(self,*a): pass
+threading.Thread(target=lambda: HTTPServer(("0.0.0.0",int(os.environ.get("PORT",10000))),H).serve_forever(),daemon=True).start()
+
+client=TelegramClient(StringSession(SESSION),API_ID,API_HASH)
+
+def uptime():
+    s=int(time.time()-START); return f"{s//3600}h {(s%3600)//60}m {s%60}s"
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.(alive|ping)$"))
+async def alive(e):
+    t=time.time(); m=await e.edit("🏓 Pong!"); ms=int((time.time()-t)*1000)
+    await m.edit(f"⚡ **CyberPunk Userbot Alive**\n🏓 Ping: `{ms}ms`\n⏱ Uptime: `{uptime()}`\n👑 Owner: Arjun @cyber_punk_me")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.help$"))
+async def help_cmd(e):
+    await e.edit("⚡ **CyberPunk Userbot**\n`.alive` `.ping` `.id` `.info` (reply)\n`.purge <n>` delete my msgs\n`.afk <reason>` `.back`\n`.tagall <msg>` `.echo <text>`\n`.del` `.stats` `.calc 2+2` `.wiki Kerala`\n`.currency 100 AED INR` `.qr text` `.tr ml hello`\n`.remind 10m call` `.note name text` `.get name`\n`.ban/.kick/.mute/.unmute/.pin` (reply, admin)")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.id$"))
+async def id_cmd(e):
+    r=await e.get_reply_message()
+    await e.edit(f"🆔 Chat: `{e.chat_id}`" + (f"\n👤 User: `{r.sender_id}`" if r else ""))
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.info$"))
+async def info_cmd(e):
+    r=await e.get_reply_message()
+    if not r: return await e.edit("Reply to a user with `.info`")
+    u=await r.get_sender()
+    await e.edit(f"👤 **{getattr(u,'first_name','')} {getattr(u,'last_name','') or ''}**\n🆔 `{u.id}`\n🔗 @{getattr(u,'username',None) or 'none'}\n🤖 Bot: {getattr(u,'bot',False)}")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.purge(?: (\d+))?$"))
+async def purge(e):
+    n=min(int(e.pattern_match.group(1) or 10),100); me=await client.get_me(); ids=[]
+    async for m in client.iter_messages(e.chat_id,limit=200):
+        if m.sender_id==me.id and m.id!=e.id: ids.append(m.id)
+        if len(ids)>=n: break
+    await client.delete_messages(e.chat_id,ids); await e.edit(f"🧹 Purged {len(ids)} messages.")
+    await asyncio.sleep(3); await e.delete()
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.afk(?: (.*))?$"))
+async def afk(e):
+    AFK["on"]=True; AFK["reason"]=e.pattern_match.group(1) or "busy"
+    await e.edit(f"💤 AFK: {AFK['reason']}")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.back$"))
+async def back(e):
+    AFK["on"]=False; await e.edit("✅ Back online!")
+
+@client.on(events.NewMessage(incoming=True))
+async def afk_reply(e):
+    if AFK["on"] and e.is_private and not (await e.get_sender()).bot:
+        await e.reply(f"💤 I'm AFK right now: {AFK['reason']}")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.tagall(?: (.*))?$"))
+async def tagall(e):
+    if not e.is_group: return await e.edit("Groups only.")
+    msg=e.pattern_match.group(1) or "👋"; tags=[]
+    async for u in client.iter_participants(e.chat_id):
+        if not u.bot: tags.append(f"[{u.first_name}](tg://user?id={u.id})")
+        if len(tags)>=5:
+            await client.send_message(e.chat_id,msg+"\n"+" ".join(tags)); tags=[]; await asyncio.sleep(2)
+    if tags: await client.send_message(e.chat_id,msg+"\n"+" ".join(tags))
+    await e.delete()
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.echo (.*)$",flags=__import__("re").S))
+async def echo(e): await e.edit(e.pattern_match.group(1))
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.del$"))
+async def del_cmd(e):
+    r=await e.get_reply_message()
+    if r: await r.delete()
+    await e.delete()
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.(stats|uptime)$"))
+async def stats(e): await e.edit(f"📊 Uptime: `{uptime()}`\n⚡ CyberPunk Userbot · Render free")
+
+import urllib.request, urllib.parse, json, ast, operator
+NOTES={}
+def get_json(url):
+    with urllib.request.urlopen(url,timeout=15) as r: return json.loads(r.read())
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.calc (.+)$"))
+async def calc(e):
+    expr=e.pattern_match.group(1)
+    try:
+        tree=ast.parse(expr,mode="eval"); ops={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv,ast.Pow:operator.pow,ast.Mod:operator.mod}
+        def ev(n):
+            if isinstance(n,ast.Expression): return ev(n.body)
+            if isinstance(n,ast.Constant): return n.value
+            if isinstance(n,ast.BinOp): return ops[type(n.op)](ev(n.left),ev(n.right))
+            if isinstance(n,ast.UnaryOp): return -ev(n.operand)
+            raise ValueError
+        await e.edit(f"🧮 `{expr}` = **{ev(tree)}**")
+    except Exception: await e.edit("❌ Bad expression")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.wiki (.+)$"))
+async def wiki(e):
+    q=urllib.parse.quote(e.pattern_match.group(1))
+    try:
+        d=get_json(f"https://en.wikipedia.org/api/rest_v1/page/summary/{q}")
+        await e.edit(f"📚 **{d.get('title')}**\n{d.get('extract','')[:900]}")
+    except Exception: await e.edit("❌ Not found")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.currency ([0-9.]+) ([A-Za-z]{3}) ([A-Za-z]{3})$"))
+async def currency(e):
+    amt,frm,to=float(e.pattern_match.group(1)),e.pattern_match.group(2).upper(),e.pattern_match.group(3).upper()
+    try:
+        d=get_json(f"https://open.er-api.com/v6/latest/{frm}"); rate=d["rates"][to]
+        await e.edit(f"💱 {amt} {frm} = **{amt*rate:.2f} {to}**")
+    except Exception: await e.edit("❌ Currency error. Example: `.currency 100 AED INR`")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.qr (.+)$"))
+async def qr(e):
+    url="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data="+urllib.parse.quote(e.pattern_match.group(1))
+    await client.send_file(e.chat_id,url,caption="📷 QR"); await e.delete()
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.tr ([a-z]{2}) (.+)$",flags=__import__("re").S))
+async def tr(e):
+    lang,text=e.pattern_match.group(1),e.pattern_match.group(2)
+    try:
+        url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="+lang+"&dt=t&q="+urllib.parse.quote(text)
+        d=get_json(url); out="".join(x[0] for x in d[0])
+        await e.edit(f"🌐 {out}")
+    except Exception: await e.edit("❌ Translate failed")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.remind (\d+)([smh]) (.+)$"))
+async def remind(e):
+    n,unit,msg=int(e.pattern_match.group(1)),e.pattern_match.group(2),e.pattern_match.group(3)
+    secs=n*{"s":1,"m":60,"h":3600}[unit]
+    await e.edit(f"⏰ Reminder in {n}{unit}: {msg}")
+    await asyncio.sleep(secs); await client.send_message("me",f"⏰ Reminder: {msg}")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.note (\S+) (.+)$",flags=__import__("re").S))
+async def note_save(e):
+    NOTES[e.pattern_match.group(1)]=e.pattern_match.group(2); await e.edit(f"📝 Saved note `{e.pattern_match.group(1)}`")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.get (\S+)$"))
+async def note_get(e):
+    await e.edit(NOTES.get(e.pattern_match.group(1),"❌ No such note"))
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.(ban|kick|mute|unmute)$"))
+async def admin_act(e):
+    r=await e.get_reply_message()
+    if not r: return await e.edit("Reply to user.")
+    act=e.pattern_match.group(1)
+    try:
+        if act=="ban": await client.edit_permissions(e.chat_id,r.sender_id,view_messages=False)
+        elif act=="kick": await client.kick_participant(e.chat_id,r.sender_id)
+        elif act=="mute": await client.edit_permissions(e.chat_id,r.sender_id,send_messages=False)
+        else: await client.edit_permissions(e.chat_id,r.sender_id,send_messages=True)
+        await e.edit(f"✅ {act} done")
+    except Exception as ex: await e.edit(f"❌ {ex}")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.(pin|unpin)$"))
+async def pin_cmd(e):
+    r=await e.get_reply_message()
+    if not r: return await e.edit("Reply to message.")
+    try:
+        if e.pattern_match.group(1)=="pin": await client.pin_message(e.chat_id,r.id)
+        else: await client.unpin_message(e.chat_id,r.id)
+        await e.edit("📌 Done")
+    except Exception as ex: await e.edit(f"❌ {ex}")
+
+async def main():
+    await client.start(); me=await client.get_me()
+    print(f"Userbot started as {me.first_name} @{me.username}",flush=True)
+    await client.run_until_disconnected()
+asyncio.run(main())
