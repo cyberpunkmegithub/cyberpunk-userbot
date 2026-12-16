@@ -24,7 +24,7 @@ async def alive(e):
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.help$"))
 async def help_cmd(e):
-    await e.edit("⚡ **CyberPunk Userbot**\n`.alive` `.ping` `.id` `.info` (reply)\n`.purge <n>` delete my msgs\n`.afk <reason>` `.back`\n`.tagall <msg>` `.echo <text>`\n`.del` `.stats` `.calc 2+2` `.wiki Kerala`\n`.currency 100 AED INR` `.qr text` `.tr ml hello`\n`.remind 10m call` `.note name text` `.get name`\n`.ban/.kick/.mute/.unmute/.pin` (reply, admin)")
+    await e.edit("⚡ **CyberPunk Userbot**\n`.alive` `.ping` `.id` `.info` (reply)\n`.purge <n>` delete my msgs · `.dedupe <n>` delete duplicate msgs/files\n`.afk <reason>` `.back`\n`.tagall <msg>` `.echo <text>`\n`.del` `.stats` `.calc 2+2` `.wiki Kerala`\n`.currency 100 AED INR` `.qr text` `.tr ml hello`\n`.remind 10m call` `.note name text` `.get name`\n`.ban/.kick/.mute/.unmute/.pin` (reply, admin)\n`.welcome <text {mention}>` `.welcome off`")
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.id$"))
 async def id_cmd(e):
@@ -170,6 +170,47 @@ async def pin_cmd(e):
         else: await client.unpin_message(e.chat_id,r.id)
         await e.edit("📌 Done")
     except Exception as ex: await e.edit(f"❌ {ex}")
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.dedupe(?: (\d+))?$"))
+async def dedupe(e):
+    n=min(int(e.pattern_match.group(1) or 200),1000)
+    await e.edit(f"🔍 Scanning last {n} messages for duplicates...")
+    seen={}; dup=[]
+    async for m in client.iter_messages(e.chat_id,limit=n):
+        if m.id==e.id: continue
+        if m.media and getattr(m.file,"size",None):
+            key=("file",m.file.name,m.file.size)
+        elif m.text:
+            key=("text",m.sender_id,m.text.strip().lower())
+        else:
+            continue
+        if key in seen: dup.append(m.id)
+        else: seen[key]=m.id
+    if dup:
+        await client.delete_messages(e.chat_id,dup)
+    await e.edit(f"🧹 Duplicate purge done: deleted **{len(dup)}** duplicates, kept first copy.")
+
+WELCOME={}
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.welcome(?: (.*))?$",flags=__import__("re").S))
+async def welcome_cmd(e):
+    arg=(e.pattern_match.group(1) or "").strip()
+    if arg.lower()=="off":
+        WELCOME.pop(e.chat_id,None); return await e.edit("👋 Welcome OFF")
+    text=arg or "👋 Welcome {mention} to **{group}**!\nGlad you joined us 🎉"
+    WELCOME[e.chat_id]=text
+    await e.edit("✅ Welcome ON\nUse {mention} {name} {username} {group}\n`.welcome off` to disable")
+
+@client.on(events.ChatAction)
+async def welcome_join(e):
+    if not (e.user_joined or e.user_added): return
+    text=WELCOME.get(e.chat_id)
+    if not text: return
+    try:
+        user=await e.get_user(); chat=await e.get_chat()
+        mention=f"[{user.first_name}](tg://user?id={user.id})"
+        msg=text.replace("{mention}",mention).replace("{name}",user.first_name or "").replace("{username}",("@"+user.username) if user.username else mention).replace("{group}",getattr(chat,"title","group"))
+        await client.send_message(e.chat_id,msg)
+    except Exception: pass
 
 async def main():
     await client.start(); me=await client.get_me()
