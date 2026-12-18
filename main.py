@@ -24,7 +24,7 @@ async def alive(e):
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.help$"))
 async def help_cmd(e):
-    await e.edit("⚡ **CyberPunk Userbot**\n`.alive` `.ping` `.id` `.info` (reply)\n`.purge <n>` delete my msgs · `.dedupe <n>` delete duplicate msgs/files\n`.afk <reason>` `.back`\n`.tagall <msg>` `.echo <text>`\n`.del` `.stats` `.calc 2+2` `.wiki Kerala`\n`.currency 100 AED INR` `.qr text` `.tr ml hello`\n`.remind 10m call` `.note name text` `.get name`\n`.ban/.kick/.mute/.unmute/.pin` (reply, admin)\n`.welcome <text {mention}>` `.welcome off`\n`.weather Dubai` `.time` `.joke` `.quote`")
+    await e.edit("⚡ **CyberPunk Userbot**\n`.alive` `.ping` `.id` `.info` (reply) `.stats`\n`.purge <n>` delete my msgs · `.dedupe` all / `.dedupe <n>`\n`.afk <reason>` `.back` `.tagall <msg>` `.echo <text>` `.del`\n`.calc 2+2` `.wiki Kerala` `.currency 100 AED INR`\n`.qr text` `.tr ml hello` `.weather Dubai` `.time`\n`.joke` `.quote` `.remind 10m call` `.note name text` `.get name`\n`.spam <n> text` `.repeat <n>` (reply) `.ghost text` `.type text`\n`.admins` `.members` `.block/.unblock` (reply) `.floodwait`\n`.ban/.kick/.mute/.unmute/.pin/.unpin` (reply, admin)\n`.welcome <text {mention}>` `.welcome off`")
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.id$"))
 async def id_cmd(e):
@@ -82,7 +82,7 @@ async def del_cmd(e):
     await e.delete()
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.(stats|uptime)$"))
-async def stats(e): await e.edit(f"📊 Uptime: `{uptime()}`\n⚡ CyberPunk Userbot · Render free")
+async def stats(e): await e.edit(f"📊 Uptime: `{uptime()}`\n⚡ CyberPunk Userbot · Railway")
 
 import urllib.request, urllib.parse, json, ast, operator
 NOTES={}
@@ -186,8 +186,8 @@ async def dedupe(e):
             continue
         if key in seen: dup.append(m.id)
         else: seen[key]=m.id
-    if dup:
-        await client.delete_messages(e.chat_id,dup)
+    for i in range(0,len(dup),100):
+        await client.delete_messages(e.chat_id,dup[i:i+100])
     await e.edit(f"🧹 Duplicate purge done: deleted **{len(dup)}** duplicates, kept first copy.")
 
 WELCOME={}
@@ -218,14 +218,16 @@ async def weather_cmd(e):
     import urllib.request,json
     q=e.pattern_match.group(1)
     try:
-        d=json.load(urllib.request.urlopen(f"https://wttr.in/{q}?format=j1",timeout=10))
+        import urllib.parse as _p
+        d=json.load(urllib.request.urlopen(f"https://wttr.in/{_p.quote(q)}?format=j1",timeout=10))
         c=d["current_condition"][0]
         await e.edit(f"🌤 **{q}** {c['temp_C']}°C, {c['weatherDesc'][0]['value']}, humidity {c['humidity']}%")
     except Exception: await e.edit("Weather kittiyilla")
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.time$"))
 async def time_cmd(e):
     import datetime
-    await e.edit("🕒 "+datetime.datetime.now().strftime("%d %b %Y, %I:%M %p"))
+    dubai=datetime.timezone(datetime.timedelta(hours=4))
+    await e.edit("🕒 "+datetime.datetime.now(dubai).strftime("%d %b %Y, %I:%M %p")+" Dubai")
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.joke$"))
 async def joke_cmd(e):
     import urllib.request,json
@@ -273,12 +275,6 @@ async def block_cmd(e):
     from telethon.tl.functions.contacts import BlockRequest,UnblockRequest
     await client((BlockRequest if "un" not in e.text else UnblockRequest)(id=r.sender_id))
     await e.edit("✅ Done")
-@client.on(events.NewMessage(outgoing=True,pattern=r"^\.pin$"))
-async def pin2(e):
-    r=await e.get_reply_message()
-    if r: await client.pin_message(e.chat_id,r.id)
-@client.on(events.NewMessage(outgoing=True,pattern=r"^\.unpin$"))
-async def unpin2(e): await client.unpin_message(e.chat_id)
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.admins$"))
 async def admins_cmd(e):
     from telethon.tl.types import ChannelParticipantsAdmins
@@ -296,7 +292,8 @@ async def main():
         bot=TelegramClient("assistant",API_ID,API_HASH)
         @bot.on(events.NewMessage(pattern=r"^/(start|help)$"))
         async def bh(e): await e.reply("⚡ **CyberPunk Assistant**\nUserbot help: .help in Telegram")
-        await bot.start(bot_token=bt); me=await client.get_me()
+        await bot.start(bot_token=bt)
+    me=await client.get_me()
     print(f"Userbot started as {me.first_name} @{me.username}",flush=True)
     await client.run_until_disconnected()
 asyncio.run(main())
