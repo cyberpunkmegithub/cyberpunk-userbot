@@ -72,7 +72,7 @@ async def tagall(e):
     if tags: await client.send_message(e.chat_id,msg+"\n"+" ".join(tags))
     await e.delete()
 
-@client.on(events.NewMessage(outgoing=True,pattern=r"^\.echo (.*)$",flags=__import__("re").S))
+@client.on(events.NewMessage(outgoing=True,pattern=r"(?s)^\.echo (.*)$"))
 async def echo(e): await e.edit(e.pattern_match.group(1))
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.del$"))
@@ -124,7 +124,7 @@ async def qr(e):
     url="https://api.qrserver.com/v1/create-qr-code/?size=600x600&data="+urllib.parse.quote(e.pattern_match.group(1))
     await client.send_file(e.chat_id,url,caption="📷 QR"); await e.delete()
 
-@client.on(events.NewMessage(outgoing=True,pattern=r"^\.tr ([a-z]{2}) (.+)$",flags=__import__("re").S))
+@client.on(events.NewMessage(outgoing=True,pattern=r"(?s)^\.tr ([a-z]{2}) (.+)$"))
 async def tr(e):
     lang,text=e.pattern_match.group(1),e.pattern_match.group(2)
     try:
@@ -140,7 +140,7 @@ async def remind(e):
     await e.edit(f"⏰ Reminder in {n}{unit}: {msg}")
     await asyncio.sleep(secs); await client.send_message("me",f"⏰ Reminder: {msg}")
 
-@client.on(events.NewMessage(outgoing=True,pattern=r"^\.note (\S+) (.+)$",flags=__import__("re").S))
+@client.on(events.NewMessage(outgoing=True,pattern=r"(?s)^\.note (\S+) (.+)$"))
 async def note_save(e):
     NOTES[e.pattern_match.group(1)]=e.pattern_match.group(2); await e.edit(f"📝 Saved note `{e.pattern_match.group(1)}`")
 
@@ -191,25 +191,26 @@ async def dedupe(e):
     await e.edit(f"🧹 Duplicate purge done: deleted **{len(dup)}** duplicates, kept first copy.")
 
 WELCOME={}
-@client.on(events.NewMessage(outgoing=True,pattern=r"^\.welcome(?: (.*))?$",flags=__import__("re").S))
+@client.on(events.NewMessage(outgoing=True,pattern=r"(?s)^\.welcome(?: (.*))?$"))
 async def welcome_cmd(e):
     arg=(e.pattern_match.group(1) or "").strip()
     if arg.lower()=="off":
         WELCOME.pop(e.chat_id,None); return await e.edit("👋 Welcome OFF")
-    text=arg or "👋 Welcome {mention} to **{group}**!\nGlad you joined us 🎉"
-    WELCOME[e.chat_id]=text
+    text=(arg[3:].strip() if arg.lower().startswith("dm ") else arg) or "👋 Welcome {mention} to **{group}**!\nGlad you joined us 🎉"
+    WELCOME[e.chat_id]=(text,arg.lower().startswith("dm "))
     await e.edit("✅ Welcome ON\nUse {mention} {name} {username} {group}\n`.welcome off` to disable")
 
 @client.on(events.ChatAction)
 async def welcome_join(e):
     if not (e.user_joined or e.user_added): return
-    text=WELCOME.get(e.chat_id)
-    if not text: return
+    cfg=WELCOME.get(e.chat_id)
+    if not cfg: return
+    text,dm_mode=cfg if isinstance(cfg,tuple) else (cfg,False)
     try:
         user=await e.get_user(); chat=await e.get_chat()
         mention=f"[{user.first_name}](tg://user?id={user.id})"
         msg=text.replace("{mention}",mention).replace("{name}",user.first_name or "").replace("{username}",("@"+user.username) if user.username else mention).replace("{group}",getattr(chat,"title","group"))
-        await client.send_message(e.chat_id,msg)
+        await client.send_message(user.id if dm_mode else e.chat_id,msg)
     except Exception: pass
 
 async def main():
