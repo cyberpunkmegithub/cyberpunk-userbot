@@ -266,6 +266,29 @@ async def type_cmd(e):
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.floodwait$"))
 async def fw_cmd(e): await e.edit("✅ No floodwait")
 
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.(block|unblock)$"))
+async def block_cmd(e):
+    r=await e.get_reply_message()
+    if not r: return await e.edit("Reply cheyyu")
+    from telethon.tl.functions.contacts import BlockRequest,UnblockRequest
+    await client((BlockRequest if "un" not in e.text else UnblockRequest)(id=r.sender_id))
+    await e.edit("✅ Done")
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.pin$"))
+async def pin2(e):
+    r=await e.get_reply_message()
+    if r: await client.pin_message(e.chat_id,r.id)
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.unpin$"))
+async def unpin2(e): await client.unpin_message(e.chat_id)
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.admins$"))
+async def admins_cmd(e):
+    from telethon.tl.types import ChannelParticipantsAdmins
+    a=[f"• {u.first_name}" async for u in client.iter_participants(e.chat_id,filter=ChannelParticipantsAdmins)]
+    await e.edit("👑 Admins\n"+chr(10).join(a[:30]))
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.members$"))
+async def members_cmd(e):
+    c=await client.get_participants(e.chat_id,limit=0)
+    await e.edit(f"👥 Members: {c.total}")
+
 async def main():
     await client.start()
     bt=os.environ.get("BOT_TOKEN","").strip()
