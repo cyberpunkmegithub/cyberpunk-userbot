@@ -267,7 +267,13 @@ async def type_cmd(e):
 async def fw_cmd(e): await e.edit("✅ No floodwait")
 
 async def main():
-    await client.start(); me=await client.get_me()
+    await client.start()
+    bt=os.environ.get("BOT_TOKEN","").strip()
+    if bt:
+        bot=TelegramClient("assistant",API_ID,API_HASH)
+        @bot.on(events.NewMessage(pattern=r"^/(start|help)$"))
+        async def bh(e): await e.reply("⚡ **CyberPunk Assistant**\nUserbot help: .help in Telegram")
+        await bot.start(bot_token=bt); me=await client.get_me()
     print(f"Userbot started as {me.first_name} @{me.username}",flush=True)
     await client.run_until_disconnected()
 asyncio.run(main())
