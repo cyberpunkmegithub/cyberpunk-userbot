@@ -241,6 +241,31 @@ async def quote_cmd(e):
         await e.edit(f"💬 {d['quote']}\n— {d['author']}")
     except Exception: await e.edit("Quote kittiyilla")
 
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.spam (\d+) (.+)$"))
+async def spam_cmd(e):
+    n=min(int(e.pattern_match.group(1)),20); t=e.pattern_match.group(2)
+    await e.delete()
+    for _ in range(n): await client.send_message(e.chat_id,t)
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.repeat (\d+)$"))
+async def repeat_cmd(e):
+    r=await e.get_reply_message()
+    if not r: return await e.edit("Reply cheyyu")
+    n=min(int(e.pattern_match.group(1)),20); await e.delete()
+    for _ in range(n): await client.send_message(e.chat_id,r)
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.ghost (.+)$"))
+async def ghost_cmd(e):
+    await e.delete(); m=await client.send_message(e.chat_id,e.pattern_match.group(1))
+    import asyncio as a; await a.sleep(5); await m.delete()
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.type (.+)$"))
+async def type_cmd(e):
+    t=e.pattern_match.group(1); cur=""
+    for ch in t:
+        cur+=ch; await e.edit(cur+"▌")
+        import asyncio as a; await a.sleep(0.05)
+    await e.edit(t)
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.floodwait$"))
+async def fw_cmd(e): await e.edit("✅ No floodwait")
+
 async def main():
     await client.start(); me=await client.get_me()
     print(f"Userbot started as {me.first_name} @{me.username}",flush=True)
