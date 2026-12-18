@@ -173,8 +173,8 @@ async def pin_cmd(e):
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.dedupe(?: (\d+))?$"))
 async def dedupe(e):
-    n=min(int(e.pattern_match.group(1) or 200),1000)
-    await e.edit(f"🔍 Scanning last {n} messages for duplicates...")
+    n=int(e.pattern_match.group(1) or 0) or None
+    await e.edit(f"🔍 Scanning {n or 'all'} messages for duplicates...")
     seen={}; dup=[]
     async for m in client.iter_messages(e.chat_id,limit=n):
         if m.id==e.id: continue
