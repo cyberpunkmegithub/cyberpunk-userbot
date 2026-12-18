@@ -24,7 +24,7 @@ async def alive(e):
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.help$"))
 async def help_cmd(e):
-    await e.edit("⚡ **CyberPunk Userbot**\n`.alive` `.ping` `.id` `.info` (reply)\n`.purge <n>` delete my msgs · `.dedupe <n>` delete duplicate msgs/files\n`.afk <reason>` `.back`\n`.tagall <msg>` `.echo <text>`\n`.del` `.stats` `.calc 2+2` `.wiki Kerala`\n`.currency 100 AED INR` `.qr text` `.tr ml hello`\n`.remind 10m call` `.note name text` `.get name`\n`.ban/.kick/.mute/.unmute/.pin` (reply, admin)\n`.welcome <text {mention}>` `.welcome off`")
+    await e.edit("⚡ **CyberPunk Userbot**\n`.alive` `.ping` `.id` `.info` (reply)\n`.purge <n>` delete my msgs · `.dedupe <n>` delete duplicate msgs/files\n`.afk <reason>` `.back`\n`.tagall <msg>` `.echo <text>`\n`.del` `.stats` `.calc 2+2` `.wiki Kerala`\n`.currency 100 AED INR` `.qr text` `.tr ml hello`\n`.remind 10m call` `.note name text` `.get name`\n`.ban/.kick/.mute/.unmute/.pin` (reply, admin)\n`.welcome <text {mention}>` `.welcome off`\n`.weather Dubai` `.time` `.joke` `.quote`")
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.id$"))
 async def id_cmd(e):
@@ -212,6 +212,34 @@ async def welcome_join(e):
         msg=text.replace("{mention}",mention).replace("{name}",user.first_name or "").replace("{username}",("@"+user.username) if user.username else mention).replace("{group}",getattr(chat,"title","group"))
         await client.send_message(user.id if dm_mode else e.chat_id,msg)
     except Exception: pass
+
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.weather (.+)$"))
+async def weather_cmd(e):
+    import urllib.request,json
+    q=e.pattern_match.group(1)
+    try:
+        d=json.load(urllib.request.urlopen(f"https://wttr.in/{q}?format=j1",timeout=10))
+        c=d["current_condition"][0]
+        await e.edit(f"🌤 **{q}** {c['temp_C']}°C, {c['weatherDesc'][0]['value']}, humidity {c['humidity']}%")
+    except Exception: await e.edit("Weather kittiyilla")
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.time$"))
+async def time_cmd(e):
+    import datetime
+    await e.edit("🕒 "+datetime.datetime.now().strftime("%d %b %Y, %I:%M %p"))
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.joke$"))
+async def joke_cmd(e):
+    import urllib.request,json
+    try:
+        d=json.load(urllib.request.urlopen("https://official-joke-api.appspot.com/random_joke",timeout=10))
+        await e.edit(f"😂 {d['setup']}\n{d['punchline']}")
+    except Exception: await e.edit("Joke kittiyilla")
+@client.on(events.NewMessage(outgoing=True,pattern=r"^\.quote$"))
+async def quote_cmd(e):
+    import urllib.request,json
+    try:
+        d=json.load(urllib.request.urlopen("https://dummyjson.com/quotes/random",timeout=10))
+        await e.edit(f"💬 {d['quote']}\n— {d['author']}")
+    except Exception: await e.edit("Quote kittiyilla")
 
 async def main():
     await client.start(); me=await client.get_me()
