@@ -312,7 +312,17 @@ async def members_cmd(e):
     await e.edit(f"👥 Members: {c.total}")
 
 async def main():
-    await client.start()
+    # Railway may briefly run the old and new containers together on a
+    # redeploy. Connecting the same Telethon session from both at once
+    # invalidates it (AuthKeyDuplicatedError), so let the old one die first.
+    await asyncio.sleep(45)
+    from telethon.errors import AuthKeyDuplicatedError
+    try:
+        await client.start()
+    except AuthKeyDuplicatedError:
+        print("Session invalidated (used from two IPs). Paste a fresh SESSION in Railway; idling instead of crash-looping.",flush=True)
+        await asyncio.sleep(3600)
+        return
     bt=os.environ.get("BOT_TOKEN","").strip()
     if bt:
         bot=TelegramClient("assistant",API_ID,API_HASH)
