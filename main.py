@@ -20,7 +20,7 @@ def uptime():
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.(alive|ping)$"))
 async def alive(e):
     t=time.time(); m=await e.edit("🏓 Pong!"); ms=(time.time()-t)*1000
-    await m.edit("""⬛⬛⬛⬛⬛⬛⬛⬛⬛
+    await m.edit(f"""⬛⬛⬛⬛⬛⬛⬛⬛⬛
 ⬛📶📶📶📶📶📶📶⬛
 ⬛⬛⬛⬛📶⬛⬛📶⬛
 ⬛⬛⬛⬛📶⬛⬛📶⬛
