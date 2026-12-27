@@ -307,6 +307,8 @@ async def main():
             u=await e.get_sender()
             name=f"{getattr(u,'first_name','')} {getattr(u,'last_name','') or ''}".strip()
             header=f"📩 **New DM**\n👤 {name} (@{getattr(u,'username',None) or 'none'})\n🆔 `{e.sender_id}`\n↩️ Reply to this message to answer\n\n{e.text or ''}"
+            if e.text in ("/start","/help"):
+                await e.reply(f"👋 Hey {name}\n\nWait for my master to come and see you to say hello!\n\nDon't spam until you will get report+block")
             m=await bot.send_message(owner,header,file=e.media)
             relay[m.id]=e.sender_id
         await bot.start(bot_token=bt)
