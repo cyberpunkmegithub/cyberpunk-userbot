@@ -19,8 +19,34 @@ def uptime():
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.(alive|ping)$"))
 async def alive(e):
-    t=time.time(); m=await e.edit("🏓 Pong!"); ms=int((time.time()-t)*1000)
-    await m.edit(f"⚡ **CyberPunk Userbot Alive**\n🏓 Ping: `{ms}ms`\n⏱ Uptime: `{uptime()}`\n👑 Owner: Arjun @cyber_punk_me")
+    t=time.time(); m=await e.edit("🏓 Pong!"); ms=(time.time()-t)*1000
+    await m.edit("""⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛📶📶📶📶📶📶📶⬛
+⬛⬛⬛⬛📶⬛⬛📶⬛
+⬛⬛⬛⬛📶⬛⬛📶⬛
+⬛⬛⬛⬛📶⬛⬛📶⬛
+⬛⬛⬛⬛⬛📶📶⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛📶📶📶📶📶⬛⬛
+⬛📶⬛⬛⬛⬛⬛📶⬛
+⬛📶⬛⬛⬛⬛⬛📶⬛
+⬛📶⬛⬛⬛⬛⬛📶⬛
+⬛⬛📶📶📶📶📶⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛📶📶📶📶📶📶📶⬛
+⬛⬛⬛⬛⬛⬛📶⬛⬛
+⬛⬛⬛⬛⬛📶⬛⬛⬛
+⬛⬛⬛⬛📶⬛⬛⬛⬛
+⬛📶📶📶📶📶📶📶⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛📶📶📶📶📶⬛⬛
+⬛📶⬛⬛⬛⬛⬛📶⬛
+⬛📶⬛⬛⬛⬛⬛📶⬛
+⬛📶⬛📶⬛⬛⬛📶⬛
+⬛⬛📶📶⬛⬛📶⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛📶⬛📶📶📶📶📶⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛\n \n 🇵 🇮 🇳 🇬  : {ms:.4f} ms""")
 
 @client.on(events.NewMessage(outgoing=True,pattern=r"^\.help$"))
 async def help_cmd(e):
