@@ -290,8 +290,25 @@ async def main():
     bt=os.environ.get("BOT_TOKEN","").strip()
     if bt:
         bot=TelegramClient("assistant",API_ID,API_HASH)
-        @bot.on(events.NewMessage(pattern=r"^/(start|help)$"))
-        async def bh(e): await e.reply("⚡ **CyberPunk Assistant**\nUserbot help: .help in Telegram")
+        owner=(await client.get_me()).id
+        relay={}
+        @bot.on(events.NewMessage(incoming=True,func=lambda e:e.is_private))
+        async def dm_relay(e):
+            if e.sender_id==owner:
+                r=await e.get_reply_message()
+                if r and r.id in relay:
+                    await bot.send_message(relay[r.id],e.text or "",file=e.media)
+                    await e.reply("✅ Sent")
+                elif e.text not in ("/start","/help"):
+                    await e.reply("Reply to a forwarded DM to answer that person.")
+                else:
+                    await e.reply("⚡ **CyberPunk Assistant**\nDM relay on. Reply to forwarded messages to answer.")
+                return
+            u=await e.get_sender()
+            name=f"{getattr(u,'first_name','')} {getattr(u,'last_name','') or ''}".strip()
+            header=f"📩 **New DM**\n👤 {name} (@{getattr(u,'username',None) or 'none'})\n🆔 `{e.sender_id}`\n↩️ Reply to this message to answer\n\n{e.text or ''}"
+            m=await bot.send_message(owner,header,file=e.media)
+            relay[m.id]=e.sender_id
         await bot.start(bot_token=bt)
     me=await client.get_me()
     print(f"Userbot started as {me.first_name} @{me.username}",flush=True)
